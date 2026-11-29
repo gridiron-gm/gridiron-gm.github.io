@@ -4,7 +4,7 @@
 // A player card. opts.right = right column html; opts.slot = depth slot label; opts.rank = board rank.
 function pcard(p, opts) {
   opts = opts || {};
-  return '<div class="pcard tc' + tier(p.ovr) + '" role="button" tabindex="0" data-act="player" data-id="' + p.id + '">' + (opts.rank ? '<span class="rank">' + opts.rank + '</span>' : '') + avatar(p, 64) +
+  return '<div class="pcard tc' + tier(dOvr(p.ovr)) + '" role="button" tabindex="0" data-act="player" data-id="' + p.id + '">' + (opts.rank ? '<span class="rank">' + opts.rank + '</span>' : '') + avatar(p, 64) +
     '<div class="pc-main"><div class="pc-name' + nameCls(p.name) + '">' + nameHtml(p.name) + '</div>' +
     '<div class="pc-meta"><b>' + p.pos + '</b>' + (p.num != null ? ' · #' + p.num : '') + ' · ' + p.age + ' yrs · ' + (opts.meta || (p.exp ? 'Yr ' + (p.exp + 1) : 'Rookie')) + '</div>' +
     '<div class="pc-tags">' + (opts.slot ? '<span class="slot">' + opts.slot + '</span>' : '') + devBadge(p) + potText(p) + statusStr(p) + '</div></div>' +
@@ -52,7 +52,7 @@ VIEWS.hub = function () {
   h += '<div class="kick">Next action</div><h3>' + ns.title + '</h3><p>' + ns.sub + '</p><div class="btns">' + ns.btn + '</div></section>';
   h += '<section class="panel status" data-act="view" data-v="cap" role="button" tabindex="0"><div class="big2"><span>Cap space <em class="ap">approx.</em></span><b class="' + (free < 0 ? 'neg' : '') + '">' + fmtM(free) + '</b></div><div class="muted small">' + capLabel() + '</div>' + capBar() +
     '<div class="kv"><span>Dead money</span><b class="' + (dead ? 'neg' : '') + '">' + fmtM(dead) + '</b></div>' + roomLine() +
-    '<div class="kv"><span>Roster</span><b>' + roster(S.user).length + ' / ' + rosterMax() + '</b></div><div class="kv"><span>Team rating</span><b>' + r.ovr + ' <small class="muted">off ' + r.off + ' · def ' + r.def + '</small></b></div>' +
+    '<div class="kv"><span>Roster</span><b>' + roster(S.user).length + ' / ' + rosterMax() + '</b></div><div class="kv"><span>Team overall</span><b>' + teamOvr(S.user) + ' <small class="muted">off ' + dOvr(r.off) + ' · def ' + dOvr(r.def) + '</small></b></div>' +
     '<div class="kv"><span>' + (S.year + 1) + ' space, projected <em class="ap">approx.</em></span><b>' + fmtM(space(S.user, S.year + 1)) + '</b></div></section>';
   var td = todo(exp, lastYear, nextGame);
   h += '<section class="panel card3"><h3>Up next' + (S.quickSummary && S.quickSummary.year === S.year && S.phase === 'season' && S.week < 3 ? ' <button data-act="recap">Offseason recap ›</button>' : '') + '</h3>' + (td.length ? '<ul class="todo">' + td.slice(0, 5).join('') + '</ul>' : '<p class="muted">Nothing pressing. Press Continue when you\'re ready.</p>') + '</section>';
@@ -60,7 +60,7 @@ VIEWS.hub = function () {
   h += '<section class="panel card3"><h3>Top players <button data-act="dest" data-d="team">Team ›</button></h3>' + top.map(function (p) { return mini(p, shield(p.ovr, 30)).replace('<small>' + p.pos + ' · ' + p.age + '</small>', '<small>' + p.pos + ' · ' + p.age + ' · ' + potInfo(p).trait + '</small>'); }).join('') + '</section>';
   var div = divisionStandings().filter(function (d) { return d.teams.indexOf(S.user) >= 0; })[0];
   h += '<section class="panel card3"><h3>' + TEAM[S.user].conf + ' ' + TEAM[S.user].div + ' <button data-act="dest" data-d="league">League ›</button></h3><div class="stand"><span class="h">Team</span><span class="h">OVR</span><span class="h">W-L</span>' + div.teams.map(function (a) {
-    return '<span class="' + (a === S.user ? 'me' : '') + '">' + chip(a) + esc(TEAM[a].name) + '</span><span>' + teamRating(a).ovr + '</span><span>' + recStr(S.teams[a].rec) + '</span>'; }).join('') + '</div>' +
+    return '<span class="' + (a === S.user ? 'me' : '') + '">' + chip(a) + esc(TEAM[a].name) + '</span><span>' + teamOvr(a) + '</span><span>' + recStr(S.teams[a].rec) + '</span>'; }).join('') + '</div>' +
     '<div class="lbl" style="margin-top:16px">Latest</div>' + newsList(S.news.filter(function (n) { return !n.team || n.team === S.user; }).slice(0, 2)) + '</section></div>';
   return h;
 };
@@ -81,7 +81,7 @@ function nextStep(exp, nextGame) {
       if (!draftLeft()) return { big: roster(S.user).length + '<small>on the roster</small>', title: 'Draft complete', sub: 'Continue runs final cuts to ' + ROSTER_MAX + ' for every team and starts week 1. You only stop if your roster can\'t get there under the cap.', btn: btn('view', 'See your picks', ' data-v="draft"') };
       var k = currentPick(); return k && k.owner === S.user ? { big: '#' + k.no + '<small>round ' + k.round + '</small>', title: 'You\'re on the clock', sub: 'Pick ' + k.no + ', round ' + k.round + '.', btn: btn('view', 'Draft board', ' data-v="draft"') } : { big: k ? '#' + k.no + '<small>on the clock</small>' : '', title: 'The draft is on', sub: 'Continue sims to your next pick.', btn: btn('view', 'Draft board', ' data-v="draft"') };
     case 'season':
-      if (nextGame) { var opp = nextGame.h === S.user ? nextGame.a : nextGame.h; return { big: 'Wk ' + (S.week + 1) + '<small>' + (nextGame.h === S.user ? 'home' : 'away') + '</small>', title: (nextGame.h === S.user ? 'vs ' : 'at ') + esc(TEAM[opp].name), sub: 'Their team rating ' + teamRating(opp).ovr + ', yours ' + teamRating(S.user).ovr + '. Continue plays the week.', btn: btn('view', 'Schedule', ' data-v="schedule"') }; }
+      if (nextGame) { var opp = nextGame.h === S.user ? nextGame.a : nextGame.h; return { big: 'Wk ' + (S.week + 1) + '<small>' + (nextGame.h === S.user ? 'home' : 'away') + '</small>', title: (nextGame.h === S.user ? 'vs ' : 'at ') + esc(TEAM[opp].name), sub: TEAM[opp].abbr + ' ' + recStr(S.teams[opp].rec) + ', team overall ' + teamOvr(opp) + ' · yours ' + teamOvr(S.user) + '. Continue plays the week.', btn: btn('view', 'Schedule', ' data-v="schedule"') }; }
       return { title: 'Regular season over', sub: 'The playoff field is set. Continue starts the playoffs.', btn: btn('view', 'Standings', ' data-v="standings"') };
     default: return { big: S.playoffs && S.playoffs.champ ? S.playoffs.champ + '<small>champions</small>' : '', title: S.playoffs && S.playoffs.champ ? esc(TEAM[S.playoffs.champ].name) + ' won the Super Bowl' : 'Playoffs', sub: S.playoffs && S.playoffs.champ ? 'Continue starts the next offseason.' : 'Continue sims the next round.', btn: btn('view', 'Bracket', ' data-v="bracket"') };
   }
@@ -96,9 +96,9 @@ function todo(exp, lastYear, nextGame) {
   if ((S.phase === 'preseason' || S.phase === 'season') && roster(S.user).length < ROSTER_MAX)
     out.push('<li class="bad">Roster is under ' + ROSTER_MAX + ' (' + roster(S.user).length + ' players).' + (rf.short ? ' You need ' + fmtM(rf.short) + ' more room to fill it.' : '') + ' <button class="link" data-act="make-room">Make room</button></li>');
   else if (rf.short && S.phase !== 'playoffs') out.push('<li class="bad">Filling ' + ROSTER_MAX + ' needs ' + fmtM(rf.need) + ' but you have ' + fmtM(rf.room) + ' at week-1 counting: ' + fmtM(rf.short) + ' short. <button class="link" data-act="make-room">Make room</button></li>');
-  if (nextGame) out.push('<li>Week ' + (S.week + 1) + ': ' + (nextGame.h === S.user ? 'vs ' : 'at ') + teamLink(nextGame.h === S.user ? nextGame.a : nextGame.h) + ' (' + teamRating(nextGame.h === S.user ? nextGame.a : nextGame.h).ovr + ' OVR)</li>');
+  if (nextGame) out.push('<li>Week ' + (S.week + 1) + ': ' + (nextGame.h === S.user ? 'vs ' : 'at ') + teamLink(nextGame.h === S.user ? nextGame.a : nextGame.h) + ' (' + teamOvr(nextGame.h === S.user ? nextGame.a : nextGame.h) + ' OVR)</li>');
   if (S.phase === 'season' && S.week === TRADE_DEADLINE_WEEK) out.push('<li>Last week before the trade deadline. <button class="link" data-act="view" data-v="trade">Trade</button></li>');
-  if (lastYear.length && S.phase !== 'playoffs') out.push('<li>' + lastYear.length + ' players are in the last year of their deal: ' + lastYear.sort(byKey(function (p) { return p.ovr; }, true)).slice(0, 4).map(function (p) { return '<button class="link" data-act="player" data-id="' + p.id + '">' + esc(p.name) + '</button>'; }).join(', ') + '</li>');
+  if (lastYear.length) out.push('<li><b>' + plural(lastYear.length, 'player') + '</b> ' + (lastYear.length === 1 ? 'is' : 'are') + ' in the last year of their deal: ' + lastYear.sort(byKey(function (p) { return p.ovr; }, true)).slice(0, 3).map(function (p) { return '<button class="link" data-act="player" data-id="' + p.id + '">' + esc(p.name) + '</button>'; }).join(', ') + (screenOpen('ext') ? ' <button class="btn acc sm xt" data-act="view" data-v="ext">Extend ›</button>' : '') + '</li>');
   if (space(S.user) < 0) out.push('<li class="bad">You are over the cap. Release, trade or restructure players.</li>');
   return out;
 }
@@ -148,7 +148,7 @@ VIEWS.roster = function () {
 // ---------- Team: Depth chart ----------
 VIEWS.depth = function () {
   var t = S.teams[S.user], r = teamRating(S.user);
-  var h = titleRow('Team', segs(TEAM_SCREENS, 'depth'), 'Offense ' + r.off + ' · Defense ' + r.def + ' · injured players are skipped on game day', kebab('depth', [['Reset to best available', 'auto-depth']], true)) + '<div class="depthgrid">';
+  var h = titleRow('Team', segs(TEAM_SCREENS, 'depth'), 'Offense ' + dOvr(r.off) + ' · Defense ' + dOvr(r.def) + ' · injured players are skipped on game day', kebab('depth', [['Reset to best available', 'auto-depth']], true)) + '<div class="depthgrid">';
   POSITIONS.forEach(function (pos) {
     var ids = (t.depth[pos] || []).filter(function (id) { var p = P(id); return p && p.team === S.user; }), nS = Market.STARTERS[pos];
     h += '<section class="panel"><h3>' + POS_GROUPS[pos] + '<small>' + nS + ' start</small></h3>';

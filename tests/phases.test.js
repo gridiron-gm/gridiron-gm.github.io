@@ -14,13 +14,13 @@ const strip = h => String(h).replace(/<[^>]+>/g, ' ');
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const LEAGUE = ['standings', 'schedule', 'leaders', 'news', 'history'];
-const EXPECT = {   // key -> [moves, extra league screens]
-  resign: [['resign', 'trade'], ['prospects']],
-  fa: [['fa', 'trade'], ['prospects']],
+const EXPECT = {   // key -> [moves, extra league screens]. Extensions are open all year except during the draft.
+  resign: [['resign', 'trade', 'ext'], ['prospects']],
+  fa: [['fa', 'trade', 'ext'], ['prospects']],
   draft: [['trade', 'draft'], []],
-  preseason: [['fa', 'trade', 'cuts'], []],          // only while final cuts are stuck
-  'season:0': [['fa', 'trade'], []], 'season:9': [['fa', 'trade'], []], 'season:10': [['fa'], []], 'season:12': [['fa'], ['prospects']],
-  playoffs: [[], ['bracket', 'prospects']],
+  preseason: [['fa', 'trade', 'ext', 'cuts'], []],          // only while final cuts are stuck
+  'season:0': [['fa', 'trade', 'ext'], []], 'season:9': [['fa', 'trade', 'ext'], []], 'season:10': [['fa', 'ext'], []], 'season:12': [['fa', 'ext'], ['prospects']],
+  playoffs: [['ext'], ['bracket', 'prospects']],
 };
 
 // 1. the rules
@@ -44,7 +44,7 @@ function check(label, key) {
   ok(`${label}: Moves badge counts the open moves`, moves.length ? new RegExp('<span class="cnt">' + moves.length + '<').test(run('barHtml()')) : !/class="cnt"/.test(run('barHtml()')));
   ok(`${label}: Team toggle is Roster, Depth chart, Cap`, eq(segsOf(run('VIEWS.roster()')), ['roster', 'depth', 'cap']));
   ok(`${label}: League toggle shows exactly its views`, eq(segsOf(run('VIEWS.standings()')), LEAGUE.concat(extra)));
-  for (const v of ['resign', 'fa', 'trade', 'draft', 'cuts']) ok(`${label}: ${v} is ${moves.includes(v) ? 'open' : 'locked'}`, run(`screenOpen("${v}")`) === moves.includes(v));
+  for (const v of ['resign', 'fa', 'trade', 'ext', 'draft', 'cuts']) ok(`${label}: ${v} is ${moves.includes(v) ? 'open' : 'locked'}`, run(`screenOpen("${v}")`) === moves.includes(v));
   for (const v of ['bracket', 'prospects']) ok(`${label}: ${v} is ${extra.includes(v) ? 'open' : 'locked'}`, run(`screenOpen("${v}")`) === extra.includes(v));
   if (moves.length > 1) ok(`${label}: each move screen toggles between exactly the open moves`, moves.every(v => eq(segsOf(run(`VIEWS.${v}()`)), moves)));
   if (moves.length === 1) ok(`${label}: one open move: no toggle, Moves opens it directly`, segsOf(run(`VIEWS.${moves[0]}()`)).length === 0);
@@ -96,7 +96,7 @@ check('week 13 (prospects board opens)', 'season:12');
 ok('in-season prospects board shows next year\'s class', run('prospectsYear()') === run('S.year') + 1);
 run('while (S.phase === "season") advance();');
 check('playoffs', 'playoffs');
-ok('playoffs: Moves says nothing is open', /No moves in the playoffs/.test(strip(run('VIEWS.moves()'))));
+ok('playoffs: Moves has only Extensions (no trades or signings)', eq(run('movesFor(S.phase, S.week)'), ['ext']) && /eligible/.test(strip(run('VIEWS.ext()'))));
 ok('playoffs: bracket shows both conferences and the Super Bowl', /Wild card/.test(strip(run('VIEWS.bracket()'))) && /Super Bowl/.test(strip(run('VIEWS.bracket()'))));
 run('while (!S.playoffs.champ) advance();');
 ok('playoffs: bracket names the champion', /Super Bowl champions/.test(strip(run('VIEWS.bracket()'))));

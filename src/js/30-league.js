@@ -373,7 +373,7 @@ function whatWouldItTake(ai, userGives, aiGives) {
     if (p.ovr < 70 || needAt(ai, p.pos, p.ovr) <= 0) return;   // never suggest depth they wouldn't use
     var g = { players: userGives.players.concat([p.id]), picks: userGives.picks };
     var e = aiTradeEval(ai, g, aiGives);
-    if (e.accept) cands.push({ kind: 'player', id: p.id, label: p.pos + ' ' + p.name + ' (' + p.ovr + ')', cost: assetValue(S.user, [p], []) });
+    if (e.accept) cands.push({ kind: 'player', id: p.id, label: p.pos + ' ' + p.name + ' (' + dOvr(p.ovr) + ')', cost: assetValue(S.user, [p], []) });
   });
   picksOf(S.user).forEach(function (k) {
     if (userGives.picks.indexOf(k.id) >= 0) return;

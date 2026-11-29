@@ -7,29 +7,30 @@
 //             draft:           Draft, Trade
 //             final cuts:      Make room, Free agency, Trade (only if the automatic cutdown after the draft got stuck)
 //             regular season:  Trade until the deadline (after week 9), Free agency all season
-//             playoffs:        nothing (no trades)
+//             playoffs:        Extensions only (no trades)
+//           Extensions are open all year except during the draft.
 //   League: Standings, Schedule, Leaders, News, History, plus the Bracket in the playoffs and the read-only
 //           Draft prospects board from late in the regular season until the draft starts.
 var ALWAYS_SCREENS = ['hub', 'roster', 'depth', 'cap', 'league'];
 var TEAM_SCREENS = ['roster', 'depth', 'cap'];
-var MOVE_SCREENS = ['resign', 'fa', 'trade', 'draft', 'cuts'];
+var MOVE_SCREENS = ['resign', 'fa', 'trade', 'ext', 'draft', 'cuts'];
 var LEAGUE_SCREENS = ['standings', 'schedule', 'leaders', 'news', 'history'];
 var DESTINATIONS = [['home', 'Home'], ['team', 'Team'], ['moves', 'Moves'], ['league', 'League']];
 var PROSPECTS_WEEK = 12;          // the prospects board opens once this many regular-season weeks are played
 var SCREEN_LABEL = { hub: 'Home', roster: 'Roster', depth: 'Depth chart', cap: 'Cap', league: 'League', resign: 'Re-sign', fa: 'Free agency',
-  draft: 'Draft', prospects: 'Prospects', cuts: 'Make room', trade: 'Trade', bracket: 'Bracket', moves: 'Moves',
+  draft: 'Draft', ext: 'Extensions', prospects: 'Prospects', cuts: 'Make room', trade: 'Trade', bracket: 'Bracket', moves: 'Moves',
   standings: 'Standings', schedule: 'Schedule', leaders: 'Leaders', news: 'News', history: 'History' };
 
 // week = regular-season games played (S.week). Trades stay open through week 9 (the engine blocks week > 9).
 function phaseScreens(phase, week) {
   week = week || 0;
   switch (phase) {
-    case 'resign': return ['resign', 'trade', 'prospects'];
-    case 'fa': return ['fa', 'trade', 'prospects'];
+    case 'resign': return ['resign', 'trade', 'ext', 'prospects'];
+    case 'fa': return ['fa', 'trade', 'ext', 'prospects'];
     case 'draft': return ['draft', 'trade'];
-    case 'preseason': return ['cuts', 'fa', 'trade'];
-    case 'season': return (week <= TRADE_DEADLINE_WEEK ? ['trade'] : []).concat(['fa'], week >= PROSPECTS_WEEK ? ['prospects'] : []);
-    case 'playoffs': return ['bracket', 'prospects'];
+    case 'preseason': return ['cuts', 'fa', 'trade', 'ext'];
+    case 'season': return (week <= TRADE_DEADLINE_WEEK ? ['trade'] : []).concat(['fa', 'ext'], week >= PROSPECTS_WEEK ? ['prospects'] : []);
+    case 'playoffs': return ['bracket', 'prospects', 'ext'];
   }
   return [];
 }

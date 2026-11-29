@@ -7,7 +7,7 @@ function playerActions(p) {
   if (mine) {
     var fy = fifthYearInfo(p);
     if (fy && fy.open) out.push(['Exercise option · ' + fmtM(fy.amount), 'fifth', { id: p.id, x: 1 }], ['Decline option', 'fifth', { id: p.id, x: 0 }, '', 'He can be a free agent after ' + Y]);
-    if (canExtend(p)) out.push(['Extend', 'offer', { id: p.id, mode: 'extend' }]);
+    if (extEligible(p) && screenOpen('ext')) out.push(['Extend', 'offer', { id: p.id, mode: 'extend' }]);
     var rmax = Cap.restructureMax(p, Y, p.exp), nYrs = Math.min(5, Cap.remaining(p, Y).length);
     if (rmax > 500) out.push(['Restructure', 'restructure', { id: p.id }, '', 'Saves ' + fmtM(rmax - Math.floor(rmax / nYrs)) + ' this year']);
     if (tradeOpen()) out.push(['Shop in a trade', 'trade-with', { id: p.id }]);
@@ -55,7 +55,8 @@ function playerModal(id) {
     if (tab === 'overview' || tab === 'stats') {
       var lines = (p.lines || (p.line26 ? [[2026, p.prevTeam || '', p.line26]] : [])).slice();
       if (p.last && p.last.g && Y - 1 > 2026 && !lines.some(function (l) { return +l[0] === Y - 1; })) lines.push([Y - 1, '', statText(p.last, p.pos) + ' <span class="muted">(simulated)</span>']);
-      if (p.s && p.s.g) lines.push([Y, p.team || '', statText(p.s, p.pos) + ' <span class="muted">(this season)</span>']);
+      // this season's running line replaces the data file's line for the same year (no duplicate rows)
+      if (p.s && p.s.g) { lines = lines.filter(function (l) { return +l[0] !== Y; }); lines.push([Y, p.team || '', statText(p.s, p.pos) + ' <span class="muted">(this season)</span>']); }
       lines.sort(function (a, b) { return a[0] - b[0]; });
       if (tab === 'overview') lines = lines.slice(-3);
       if (lines.length) h += '<h3 class="sec">' + (tab === 'overview' ? 'Recent seasons' : 'Season stats') + '</h3><div class="tablewrap"><table class="dense seasons"><tbody>' + lines.map(function (l) { return '<tr><td>' + l[0] + '</td><td>' + (l[1] ? teamLink(l[1]) : '') + '</td><td>' + (/<span/.test(l[2]) ? l[2] : esc(l[2])) + '</td></tr>'; }).join('') + '</tbody></table></div>';

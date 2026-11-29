@@ -5,3 +5,4 @@ data/raw/
 *.parquet
 *.csv.gz
 .test-logs/
+checks/

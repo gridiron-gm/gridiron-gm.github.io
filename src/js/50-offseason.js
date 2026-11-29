@@ -17,7 +17,7 @@ function advance() {
     case 'resign':
       aiResign();
       S.phase = 'fa'; S.faDay = 0;
-      news('Free agency is open. ' + freeAgents().filter(function (p) { return p.ovr >= 75; }).length + ' players rated 75+ are available.');
+      news('Free agency is open. ' + freeAgents().filter(function (p) { return p.ovr >= 75; }).length + ' players rated 79+ are available.');
       break;
     case 'fa':
       if (S.faDay < FA_DAYS) { aiFreeAgencyDay(); if (S.faDay >= FA_DAYS - 2) aiPlaceGoodFAs(); S.faDay++; if (S.faDay < FA_DAYS) break; }

@@ -7,7 +7,8 @@ function flash(msg, bad) { UI.msg = { text: msg, bad: !!bad }; }
 
 // ---------- formatting ----------
 function tier(o) { return o >= 90 ? '90' : o >= 80 ? '80' : o >= 70 ? '70' : o >= 60 ? '60' : '50'; }
-function shield(o, s) { return '<span class="shield t' + tier(o) + '"' + (s ? ' style="--s:' + s + 'px"' : '') + '><span>' + o + '</span></span>'; }
+// o is the engine rating; the shield shows it on the display scale (dOvr)
+function shield(o, s) { var d = dOvr(o); return '<span class="shield t' + tier(d) + '"' + (s ? ' style="--s:' + s + 'px"' : '') + '><span>' + d + '</span></span>'; }
 function ovrPill(o, big) { return shield(o, big ? 64 : 32); }
 // Potential as a letter grade + range. Young players' ranges are wide and narrow with each season played;
 // the true value sits inside the range (offset by a fixed per-player amount, so the middle isn't a giveaway).
@@ -21,7 +22,7 @@ function potInfo(p) {
   var lo = Math.min(p.pot, Math.max(p.ovr, Math.round(c - u))), hi = Math.max(p.pot, Math.min(99, Math.round(c + u)));
   return { known: known, trait: known ? (p.trait || 'Normal') : 'Unknown', grade: potGrade(u ? (lo + hi) / 2 : p.pot), lo: lo, hi: hi, exact: lo === hi };
 }
-function potRange(i) { return i.exact ? '' + i.lo : i.lo + '–' + i.hi; }
+function potRange(i) { var lo = dOvr(i.lo), hi = dOvr(i.hi); return lo === hi ? '' + lo : lo + '–' + hi; }
 function potText(p) { var i = potInfo(p); return '<span class="pot">POT <b>' + i.grade + '</b> ' + potRange(i) + '</span>'; }
 function devBadge(p) { var t = potInfo(p).trait; return '<span class="dev dev-' + t.toLowerCase() + '">' + t + '</span>'; }
 function capProjected(y) { return !(BASE.season && y === BASE.season.year); }   // the 2026 cap is real; later years are projected
@@ -75,7 +76,8 @@ function render() {
   if (!screenOpen(UI.view)) UI.view = 'hub';
   UI.last[destOf(UI.view)] = UI.view;
   var enter = UI._lastView !== UI.view;
-  var html = '<div class="app" style="' + teamVars(S.user) + '">' + barHtml() + progHtml();
+  applyLayout(); hideTip();
+  var html = '<div class="app" style="' + teamVars(S.user) + '">' + barHtml() + settingsPopHtml() + progHtml();
   if (UI.msg) html += '<div class="msg' + (UI.msg.bad ? ' bad' : '') + '" role="status">' + esc(UI.msg.text) + '</div>';
   html += '<main' + (enter ? ' class="enter"' : '') + '>' + (VIEWS[UI.view] || VIEWS.hub)() + saveSection() + '</main>' + bbarHtml();
   if (UI.modal) {
@@ -93,11 +95,11 @@ function render() {
 function openModal(f, kind) { f.kind = kind || f.kind || 'dialog'; UI.modal = f; UI.modalNew = true; UI.menu = null; }
 function barHtml() {
   var t = TEAM[S.user], sp = space(S.user), mv = movesFor(S.phase, S.week).length, on = destOf(UI.view), c = continueInfo(), extra = extraActions();
-  return '<header class="bar"><div class="id"><div class="tb">' + S.user + '</div><div class="tn">' + esc(t.name) + '<small>' + S.year + ' · ' + recStr(S.teams[S.user].rec) + ' · OVR ' + teamRating(S.user).ovr + '</small></div></div>' +
+  return '<header class="bar"><div class="id"><div class="tb">' + S.user + '</div><div class="tn">' + esc(t.name) + '<small>' + S.year + ' · ' + recStr(S.teams[S.user].rec) + ' · OVR ' + teamOvr(S.user) + '</small></div></div>' +
     '<nav class="nav" aria-label="Main">' + DESTINATIONS.map(function (n) {
       return '<button class="' + (on === n[0] ? 'on' : '') + '" data-act="dest" data-d="' + n[0] + '">' + n[1] + (n[0] === 'moves' && mv ? '<span class="cnt">' + mv + '</span>' : '') + '</button>';
     }).join('') + '</nav><div class="right"><div class="qs"><span><span class="lbl-l">Cap space</span><span class="lbl-s">Cap</span> <em class="ap">approx.</em></span><b class="' + (sp < 0 ? 'neg' : '') + '">' + fmtM(sp) + '</b></div>' +
-    (extra.length ? kebab('bar', extra, true) : '') +
+    (extra.length ? kebab('bar', extra, true) : '') + gearHtml() +
     '<button class="cont" data-act="continue"><div><b>Continue</b><small>' + c.sub + '</small></div><span class="arr">›</span></button></div></header>';
 }
 function progHtml() {
@@ -149,7 +151,7 @@ function continueInfo() {
 // Unfinished things worth a second look before moving on. "block" ones must be settled first.
 function continueIssues() {
   var out = [], exp = expiring(), n = roster(S.user).length;
-  if (S.phase === 'resign' && exp.length) out.push({ html: '<b>' + plural(exp.length, 'expiring player') + '</b> haven\'t been re-signed. They hit free agency, including ' + exp.slice(0, 2).map(function (p) { return esc(p.name) + ' (' + p.ovr + ')'; }).join(' and ') + '.' });
+  if (S.phase === 'resign' && exp.length) out.push({ html: '<b>' + plural(exp.length, 'expiring player') + '</b> haven\'t been re-signed. They hit free agency, including ' + exp.slice(0, 2).map(function (p) { return esc(p.name) + ' (' + dOvr(p.ovr) + ')'; }).join(' and ') + '.' });
   if ((S.phase === 'resign' || S.phase === 'fa') && pendingOptions(S.user).length) pendingOptions(S.user).forEach(function (p) { out.push({ html: '<b>' + esc(p.name) + '\'s fifth-year option</b> is still open. It\'s due before the draft ends.' }); });
   if (S.phase === 'draft' && !draftLeft()) pendingOptions(S.user).forEach(function (p) { var i = fifthYearInfo(p); out.push({ block: true, html: '<b>' + esc(p.name) + '\'s fifth-year option</b> (' + fmtM(i.amount) + ' for ' + i.year + ') must be decided before the draft ends.', opt: p.id }); });
   if (S.phase === 'season' && S.week < WEEKS && n < ROSTER_MAX) out.push({ html: 'Your roster has <b>' + n + ' players</b>, under ' + ROSTER_MAX + '. Free agents are available all season.' });
@@ -207,7 +209,7 @@ function renderStart() {
     }).join('') + '</div>' + (has ? '<p class="note">Starting a new game replaces your saved game.</p>' : '') + '</div></div>';
   if (UI.pick) {
     var t = TEAM[UI.pick], SY = DATA.meta.season.year, RW = DATA.meta.season.realWeek;
-    h += '<div class="overlay" data-act="close-bg"><div class="sheet narrow rise" role="dialog" aria-modal="true"><div class="ps-hero slim" style="' + teamVars(UI.pick) + '"><button class="x" data-act="close-pick" aria-label="Close">✕</button><div class="tb big">' + UI.pick + '</div><div class="ps-id"><h2>' + esc(t.name) + '</h2><div class="ps-meta"><span>' + t.conf + ' ' + t.div + '</span><span>OVR ' + startRating(UI.pick) + '</span></div></div></div>' +
+    h += '<div class="overlay" data-act="close-bg"><div class="sheet narrow rise" role="dialog" aria-modal="true"><div class="ps-hero slim" style="' + teamVars(UI.pick) + '"><button class="x" data-act="close-pick" aria-label="Close">✕</button><div class="tb big">' + UI.pick + '</div><div class="ps-id"><h2>' + esc(t.name) + '</h2><div class="ps-meta"><span>' + t.conf + ' ' + t.div + '</span><span>OVR ' + startTeamOvr(UI.pick) + '</span></div></div></div>' +
       '<div class="ps-body"><div class="modes">' +
       '<button class="mode' + (UI.mode === 'current' ? ' on' : '') + '" data-act="mode" data-m="current"><b>Continue from this week</b><span>Real ' + SY + ' results through week ' + RW + ': real standings, records and stats to date, current rosters and contracts. The trade deadline has passed; you sim the rest of the season and the playoffs, then run the ' + (SY + 1) + ' offseason.</span><em>Real results through week ' + RW + '</em></button>' +
       '<button class="mode' + (UI.mode === 'week1' ? ' on' : '') + '" data-act="mode" data-m="week1"><b>Start of ' + SY + ' · Week 1</b><span>Replay ' + SY + ' from week 1 with week-1 rosters and ratings built only from 2024–25 stats, so nothing from ' + SY + ' leaks in. Trades are open until the week-' + TRADE_DEADLINE_WEEK + ' deadline.</span></button></div>' +
@@ -217,7 +219,6 @@ function renderStart() {
   $app().innerHTML = h;
 }
 function realThrough() { var g = DATA.meta.season.games, w = DATA.meta.season.realWeek; return g.filter(function (x) { return x[0] <= w; }).length; }
-function startRating(abbr) { if (!window.DATA) return ''; var ps = DATA.players.filter(function (p) { return p.t26 === abbr && !p.ir26; }).sort(function (a, b) { return b.ovr - a.ovr; }); return ps.length ? Math.round(ps.slice(0, 22).reduce(function (s, p) { return s + p.ovr; }, 0) / Math.min(22, ps.length)) : ''; }
 function summaryModal() {
   var f = function () {
     var s = S.quickSummary; if (!s) return '';
@@ -249,7 +250,7 @@ function autoManageDialog() {
   var f = function () {
     var exp = expiring();
     return '<div class="confirm-in"><h3>Auto-manage the ' + S.year + ' offseason?</h3><p class="muted">The AI runs your offseason to week 1, then shows a recap.</p><ul class="issues plain">' +
-      '<li><b>First, re-signings:</b> your expiring starters and anyone rated 75+ under 31, best first, at their asking price, as long as you stay under the cap with room to fill 53. Good young starters are worth restructuring for (no cuts).' + (exp.length ? ' Up for a new deal: ' + exp.slice(0, 3).map(function (p) { return esc(p.name) + ' (' + p.ovr + ')'; }).join(', ') + '.' : '') + '</li>' +
+      '<li><b>First, re-signings:</b> your expiring starters and anyone rated ' + dOvr(75) + '+ under 31, best first, at their asking price, as long as you stay under the cap with room to fill 53. Good young starters are worth restructuring for (no cuts).' + (exp.length ? ' Up for a new deal: ' + exp.slice(0, 3).map(function (p) { return esc(p.name) + ' (' + dOvr(p.ovr) + ')'; }).join(', ') + '.' : '') + '</li>' +
       '<li><b>Fifth-year options</b>, then <b>free agency</b>, <b>the draft</b> and <b>final cuts to 53</b> under the cap.</li></ul>' +
       '<div class="btns end"><button class="btn" data-act="close">Not now</button><button class="btn pri" data-act="auto-manage-go">Auto-manage to week 1 ›</button></div></div>';
   };
@@ -259,6 +260,8 @@ function autoManageDialog() {
 
 // ---------- events ----------
 function onClick(e) {
+  if (onStepperKeyClick(e)) return;
+  if (UI.settings && !e.target.closest('.pop') && !e.target.closest('[data-act="settings"]')) { UI.settings = false; if (!e.target.closest('[data-act]')) { render(); return; } }
   var el = e.target.closest('[data-act]');
   if (!el) { if (UI.menu) { UI.menu = null; render(); } return; }
   var a = el.getAttribute('data-act'), d = el.dataset;
@@ -299,6 +302,15 @@ function onClick(e) {
     case 'roster-mode': UI.rosterMode = d.m; break;
     case 'roster-sort': UI.sort = d.s; break;
     case 'leaders': UI.leaders = d.c; break;
+    case 'settings': UI.settings = !UI.settings; break;
+    case 'layout': setLayoutPref(d.l); break;
+    case 'psel': UI.sel = d.id; UI.ptab = UI.ptab || 'overview'; break;
+    case 'tsort': if (UI.tsort === d.k) UI.tdir = -(UI.tdir || -1); else { UI.tsort = d.k; UI.tdir = d.k === 'name' || d.k === 'pos' || d.k === 'slot' || d.k === 'age' ? 1 : -1; } break;
+    case 'ctab': UI.ctab = d.t; break;
+    case 'tfilter': UI.tf = UI.tf || {}; UI.tf[d.side] = d.f; break;
+    case 'offer-back': if (UI.lastOffer) { var lp = UI.lastOffer; UI.modal = null; openModal(offerModal(lp.id, lp.mode)); } break;
+    case 'offer-that': if (UI.lastOffer && UI.lastOffer.need) { var lo2 = UI.lastOffer, nd = lo2.need; UI.offer = { id: lo2.id, mode: lo2.mode, years: nd.years, total: nd.total / 1000, bonus: nd.bonus / 1000, gtd: nd.gtd / 1000 }; UI.modal = null; openModal(offerModal(lo2.id, lo2.mode)); submitOffer(); } break;
+    case 'trade-add': var ta = tradeState(); ta.give[d.kind === 'pick' ? 'picks' : 'players'].push(d.id); ta.result = null; ta.suggestion = null; UI.modal = null; break;
     case 'player': UI.offer = null; UI.offerErr = null; UI.ptab = 'overview'; openModal(playerModal(d.id), 'slide'); break;
     case 'ptab': UI.ptab = d.t; break;
     case 'close': case 'close-bg': UI.modal = null; UI.offer = null; break;
@@ -336,10 +348,7 @@ function onClick(e) {
       break;
     case 'trade-propose':
       if (!tradeOpen()) { flash('Trades are closed right now.', true); break; }
-      var t3 = tradeState(), ev = aiTradeEval(t3.ai, t3.give, t3.get);
-      if (ev.accept) { executeTrade(t3.ai, t3.give, t3.get); UI.trade = { ai: t3.ai, give: { players: [], picks: [] }, get: { players: [], picks: [] }, result: { ok: true, text: 'Trade accepted.' } }; flash('Trade accepted.'); }
-      else t3.result = { ok: false, text: ev.msg || t3.ai + ' turned it down.' };
-      break;
+      proposeTrade(); break;
     case 'draft-sim': draftUntilUser(false); break;
     case 'fifth':
       var fp = P(d.id), fr = decideFifthYear(fp, d.x === '1');
@@ -365,33 +374,19 @@ function onChange(e) {
   if (el.id === 'importfile') { if (el.files && el.files[0]) importSave(el.files[0]); el.value = ''; return; }
   if (el.dataset.act === 'trade-pick') { if (el.value) { var tp = tradeState(); tp[el.dataset.side].picks.push(el.value); tp.result = null; tp.suggestion = null; } render(); return; }
   if (el.dataset.act === 'trade-team') { UI.trade = { ai: el.value, give: tradeState().give, get: { players: [], picks: [] } }; render(); return; }
-  if (el.dataset.field && UI.offer) {
-    var v = parseFloat(el.value); if (isNaN(v)) return;
-    UI.offer[el.dataset.field] = el.dataset.field === 'years' ? clamp(Math.round(v), 1, 7) : Math.max(0, v);
-    UI.offerErr = null;
-    var focus = el.dataset.field;
-    render();
-    var again = document.querySelector('[data-field="' + focus + '"]'); if (again) { again.focus(); }
-  }
+  if (el.dataset.field && UI.offer) { setOfferField(el.dataset.field, parseFloat(el.value)); refreshOffer(); }
+}
+// typing in the offer fields updates the dialog in place; the player search filters the table as you type
+function onInput(e) {
+  var el = e.target;
+  if (el.dataset && el.dataset.field && UI.offer) { var v = parseFloat(el.value); if (!isNaN(v)) { setOfferField(el.dataset.field, v); refreshOffer(el.dataset.field); } return; }
+  if (el.dataset && el.dataset.search) { UI.q = el.value; var pos = el.selectionStart; render(); var again = document.querySelector('[data-search="' + el.dataset.search + '"]'); if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (x) { } } }
 }
 function onKey(e) {
   // cards and recap rows are role="button": Enter/Space opens them like a click
   var t = e.target;
   if ((e.key === 'Enter' || e.key === ' ') && t.getAttribute && t.getAttribute('role') === 'button' && t.tagName !== 'BUTTON') { e.preventDefault(); t.click(); }
 }
-function submitOffer() {
-  var o = UI.offer, p = P(o.id);
-  if (!(o.total > 0) || o.years < 1) { UI.offerErr = 'Enter a total and number of years.'; return; }
-  if (o.bonus > o.total || o.gtd > o.total) { UI.offerErr = 'Bonus and guarantees can\'t exceed the total.'; return; }
-  var offer = { years: o.years, total: Math.round(o.total * 1000), bonus: Math.round(o.bonus * 1000), gtd: Math.round(Math.max(o.gtd, o.bonus) * 1000) };
-  var ev = Market.evaluate(p, offer, offerCtx(p, S.user));
-  if (!ev.accept) { p.rej = (p.rej || 0) + 1; UI.offerErr = p.name + ' turned it down' + (ev.mood < 0.85 ? ' and was not impressed.' : '.'); return; }
-  var r = o.mode === 'extend' ? extend(p, offer) : sign(p, S.user, offer);
-  if (!r.ok) { UI.offerErr = r.msg; return; }
-  UI.modal = null; UI.offer = null;
-  flash(p.name + ' accepted: ' + o.years + ' yr, ' + fmtM(offer.total) + '.');
-}
-
 // ---------- save / load ----------
 function saveSection() {
   return '<section class="savebar"><span>Saved in this browser automatically.</span><button class="link" data-act="export">Export save</button><button class="link" data-act="import">Import save</button></section>';

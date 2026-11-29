@@ -7,7 +7,7 @@ VIEWS.standings = function () {
   h += '<div class="divs">';
   divisionStandings().forEach(function (d) {
     h += '<section class="panel"><h3>' + d.conf + ' ' + d.div + '</h3><table class="dense"><thead><tr><th>Team</th><th class="r">W-L</th><th class="r hide-sm">PF</th><th class="r hide-sm">PA</th><th class="r">OVR</th></tr></thead><tbody>' + d.teams.map(function (a) {
-      var r = S.teams[a].rec; return '<tr class="' + (a === S.user ? 'me' : '') + '"><td>' + teamLink(a) + '</td><td class="r">' + recStr(r) + '</td><td class="r hide-sm">' + r.pf + '</td><td class="r hide-sm">' + r.pa + '</td><td class="r">' + teamRating(a).ovr + '</td></tr>';
+      var r = S.teams[a].rec; return '<tr class="' + (a === S.user ? 'me' : '') + '"><td>' + teamLink(a) + '</td><td class="r">' + recStr(r) + '</td><td class="r hide-sm">' + r.pf + '</td><td class="r hide-sm">' + r.pa + '</td><td class="r">' + teamOvr(a) + '</td></tr>';
     }).join('') + '</tbody></table></section>';
   });
   return h + '</div>';
@@ -22,7 +22,7 @@ VIEWS.schedule = function () {
     if (!g) { h += '<div class="wk"><span class="n">' + (i + 1) + '</span><span class="opp muted">Bye</span><span></span></div>'; return; }
     var home = g.h === S.user, opp = home ? g.a : g.h, res = '';
     if (g.hs != null) { var us = home ? g.hs : g.as, them = home ? g.as : g.hs; res = '<span class="res"><i class="' + (us > them ? 'w' : us < them ? 'l' : 't') + '">' + (us > them ? 'W' : us < them ? 'L' : 'T') + '</i>' + us + '-' + them + '</span>'; }
-    else res = '<span class="muted small">' + teamRating(opp).ovr + ' OVR</span>';
+    else res = '<span class="muted small">' + teamOvr(opp) + ' OVR</span>';
     h += '<div class="wk' + (i === S.week && S.phase === 'season' ? ' cur' : '') + '"><span class="n">' + (i + 1) + '</span><span class="opp">' + chip(opp) + (home ? 'vs ' : 'at ') + esc(TEAM[opp].name) + '<small>' + recStr(S.teams[opp].rec) + '</small></span>' + res + '</div>';
   });
   h += '</div>';

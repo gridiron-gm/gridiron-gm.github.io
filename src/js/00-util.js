@@ -85,3 +85,6 @@ function sumBy(arr, f) { var s = 0; for (var i = 0; i < arr.length; i++) s += f(
 function byKey(f, desc) { return function (a, b) { var x = f(a), y = f(b); return desc ? (y > x ? 1 : y < x ? -1 : 0) : (x > y ? 1 : x < y ? -1 : 0); }; }
 function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
 function chip(abbr) { var c = TEAM_COLORS[abbr]; return c ? '<span class="chip" style="background:' + c[0] + ';border-color:' + c[1] + '"></span>' : ''; }
+// Display scale for player ratings (display only: the engine always works with p.ovr). +4 up to 84, then
+// compressed so the top raw ratings reach 99. Never puts a lower-rated player above a higher-rated one.
+function dOvr(r) { r = Math.round(r); return r <= 84 ? r + 4 : Math.min(99, 88 + Math.round((r - 84) * 11 / 13)); }
