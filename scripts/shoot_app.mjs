@@ -32,7 +32,7 @@ try {
     for (const w of widths) {
       const mobile = w < 500, dpr = mobile ? 2 : 1;
       await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: 900, deviceScaleFactor: dpr, mobile });
-      await cdp('Page.navigate', { url: 'http://localhost:8131/index.html' });
+      await cdp('Page.navigate', { url: (process.env.BASE || 'http://localhost:8131/') + 'index.html' });
       for (let i = 0; i < 100; i++) { await sleep(120); try { if (await ev('!!(window.DATA && document.querySelector(".startpage"))')) break; } catch {} }
       await ev('localStorage.clear()');
       await ev(HELPERS + setup + '; render(); true');

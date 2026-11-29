@@ -1083,3 +1083,4 @@ body:not(.w1920) .side3 .yrs { display: none; }
   .extable .pn { font-size: 15px; }
   .extable td .btn.sm { padding: 7px 10px; font-size: 13px; letter-spacing: .04em; }
 }
+.teamgrid2 .ttable td:last-child.muted { max-width: 230px; overflow: hidden; text-overflow: ellipsis; }

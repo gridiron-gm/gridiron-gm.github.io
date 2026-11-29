@@ -24,7 +24,7 @@ try {
   await cdp('Runtime.enable');
   for (const w of [1440, 390]) {
     await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: 1000, deviceScaleFactor: 1, mobile: w < 500 });
-    await cdp('Page.navigate', { url: 'http://localhost:8132/index.html' });
+    await cdp('Page.navigate', { url: (process.env.BASE || 'http://localhost:8132/') + 'index.html' });
     for (let i = 0; i < 100; i++) { await sleep(120); if (await ev('!!(window.DATA && document.querySelector(".startpage"))')) break; }
     await ev('localStorage.clear(); newGame(DATA, "NE", 42, "current"); reindex(); UI.view = "ext"; var p = extList()[0]; openModal(offerModal(p.id, "extend")); render(); document.querySelector(".sheet").setAttribute("data-mark", "1"); true');
     const center = async sel => ev(`(function(){ var r = document.querySelector('${sel}').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
@@ -54,7 +54,7 @@ try {
   }
   // ---------- Computer layout: tooltips and keyboard ----------
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
-  await cdp('Page.navigate', { url: 'http://localhost:8132/index.html' });
+  await cdp('Page.navigate', { url: (process.env.BASE || 'http://localhost:8132/') + 'index.html' });
   for (let i = 0; i < 100; i++) { await sleep(120); if (await ev('!!(window.DATA && document.querySelector(".startpage"))')) break; }
   await ev('localStorage.clear(); newGame(DATA, "NE", 42, "current"); reindex(); UI.view = "roster"; render(); true');
   ok('1440px Auto picks the Computer layout', await ev('document.body.classList.contains("computer")'));
