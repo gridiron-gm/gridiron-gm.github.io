@@ -74,5 +74,26 @@ ok('30-year-old RB declines with age', old < 85);
 const good = run('(function(){ var p = { pos: "WR", age: 27, ovr: 80, pot: 82, exp: 5 }; progress(p, 5); return p.ovr; })()');
 ok('a big season raises a prime player', good > 80);
 
+// The free-agency price drop is for unsigned free agents only: no in-season discount on extensions
+// (any team) or on re-signings.
+{
+  const ctx2 = { console, Math, Date, JSON }; vm.createContext(ctx2);
+  for (const f of fs.readdirSync(path.join(__dirname, '../src/js')).sort())
+    if (/^(00|05|10|20|30|40|50|55)-/.test(f)) vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/js', f), 'utf8').replace(/^if \(typeof module.*$/m, ''), ctx2, { filename: f });
+  ctx2.DATA = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/data.json'), 'utf8'));
+  const r2 = c => vm.runInContext(c, ctx2);
+  r2('newGame(DATA, "NE", 42, "current"); reindex();');
+  ok('in season: no discount for a player under contract (yours)', r2('S.phase') === 'season' && !r2('offerCtx(roster("NE")[0], "NE").fa'));
+  ok('in season: no discount for a player under contract (AI team extending its own player)', !r2('(function(){ var p = roster("BUF")[0]; return offerCtx(p, "BUF").fa; })()'));
+  ok('in season: unsigned free agents still get the late-market price drop', r2('(function(){ var p = freeAgents()[0]; return !!p && offerCtx(p, "NE").fa; })()'));
+  const ex = r2(`(function(){ var p = roster("NE").filter(function(q){ return Cap.yearsLeft(q, S.year) === 1 && q.ovr >= 80; })[0], d = Market.demand(p, marketCap(), S.year);
+    var at = function (m) { return Market.evaluate(p, { years: d.years, total: Math.round(d.apy * d.years * m), bonus: Math.round(d.gtd * m / 2), gtd: Math.round(d.gtd * m) }, offerCtx(p, "NE")).accept; };
+    return { name: p.name, at75: at(0.75), at90: at(0.9), at105: at(1.05) }; })()`);
+  ok(`in season: an extension at 75% or 90% of the ask is turned down (${ex.name})`, !ex.at75 && !ex.at90, JSON.stringify(ex));
+  ok('in season: an extension at the full ask still works', ex.at105, JSON.stringify(ex));
+  r2('while (S.phase !== "resign") advance();');
+  ok('re-sign window: re-signing your expiring player pays full price (no discount)', !r2('(function(){ var p = S.players.filter(function(q){ return q.rights === "NE" && !q.team; })[0]; return offerCtx(p, "NE").fa; })()'));
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

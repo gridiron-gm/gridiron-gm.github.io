@@ -327,7 +327,7 @@ function onClick(e) {
       if (!signingOpen() && d.mode !== 'extend') { flash('Signings are closed right now.', true); break; }
       UI.offer = null; UI.offerErr = null; openModal(offerModal(d.id, d.mode)); break;
     case 'offer-ask':
-      var op = P(UI.offer.id), dd = Market.demand(op, marketCap(), S.year), disc = UI.offer.mode === 'extend' || S.phase === 'resign' ? 1 : 1 - Market.faDiscount(offerCtx(op, S.user).daysIntoFA);
+      var op = P(UI.offer.id), dd = Market.demand(op, marketCap(), S.year), disc = offerCtx(op, S.user).fa ? 1 - Market.faDiscount(offerCtx(op, S.user).daysIntoFA) : 1;
       UI.offer.years = dd.years; UI.offer.total = +(dd.apy * dd.years * disc / 1000).toFixed(1); UI.offer.gtd = +(dd.gtd * disc / 1000).toFixed(1); UI.offer.bonus = +(dd.gtd * disc * 0.5 / 1000).toFixed(1); break;
     case 'offer-submit': submitOffer(); break;
     case 'depth':

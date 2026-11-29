@@ -2000,10 +2000,12 @@ function extend(p, offer) {
 }
 function canExtend(p) { return p.team && Cap.yearsLeft(p, S.year) <= 2 && S.phase !== 'playoffs'; }
 
-// offer context for Market.evaluate
+// offer context for Market.evaluate. The free-agency price drop (fa) applies only to unsigned free agents:
+// extensions of players under contract (any team) and re-signings in the re-sign window pay full price.
+function onOpenMarket(p) { return !p.team && !p.prospect && !p.retired; }
 function offerCtx(p, abbr) {
   return { cap: marketCap(), year: S.year, teamOvr: teamRating(abbr).ovr, isOwnTeam: p.team === abbr || p.rights === abbr,
-           rejections: p.rej || 0, fa: S.phase === 'fa' || S.phase === 'draft' || S.phase === 'preseason' || S.phase === 'season',
+           rejections: p.rej || 0, fa: onOpenMarket(p) && (S.phase === 'fa' || S.phase === 'draft' || S.phase === 'preseason' || S.phase === 'season'),
            daysIntoFA: S.phase === 'fa' ? S.faDay : S.phase === 'resign' ? 0 : FA_DAYS + 2, lateFloor: lateMarketFloor(p) };
 }
 // Late market (same terms for everyone): an unsigned player under 30 rated 78+ takes a prove-it deal at
@@ -3584,7 +3586,7 @@ function onClick(e) {
       if (!signingOpen() && d.mode !== 'extend') { flash('Signings are closed right now.', true); break; }
       UI.offer = null; UI.offerErr = null; openModal(offerModal(d.id, d.mode)); break;
     case 'offer-ask':
-      var op = P(UI.offer.id), dd = Market.demand(op, marketCap(), S.year), disc = UI.offer.mode === 'extend' || S.phase === 'resign' ? 1 : 1 - Market.faDiscount(offerCtx(op, S.user).daysIntoFA);
+      var op = P(UI.offer.id), dd = Market.demand(op, marketCap(), S.year), disc = offerCtx(op, S.user).fa ? 1 - Market.faDiscount(offerCtx(op, S.user).daysIntoFA) : 1;
       UI.offer.years = dd.years; UI.offer.total = +(dd.apy * dd.years * disc / 1000).toFixed(1); UI.offer.gtd = +(dd.gtd * disc / 1000).toFixed(1); UI.offer.bonus = +(dd.gtd * disc * 0.5 / 1000).toFixed(1); break;
     case 'offer-submit': submitOffer(); break;
     case 'depth':
@@ -3726,7 +3728,7 @@ function contractMini(p) {
   return '<b>' + fmtM(Cap.capHit(p, S.year)) + '</b><span class="' + (n === 1 ? 'exp' : '') + '">' + (n === 1 ? 'Final year' : n ? n + ' yrs left' : 'void years only') + '</span>';
 }
 function askOf(p) {
-  var d = Market.demand(p, marketCap(), S.year), disc = S.phase === 'resign' ? 1 : 1 - Market.faDiscount(offerCtx(p, S.user).daysIntoFA);
+  var d = Market.demand(p, marketCap(), S.year), disc = offerCtx(p, S.user).fa ? 1 - Market.faDiscount(offerCtx(p, S.user).daysIntoFA) : 1;
   return { apy: d.apy * disc, years: d.years, gtd: d.gtd * disc };
 }
 function mini(p, right) { return '<div class="mini" role="button" tabindex="0" data-act="player" data-id="' + p.id + '">' + avatar(p, 40, { shield: false }) + '<div class="nm">' + esc(p.name) + '<small>' + p.pos + ' · ' + p.age + '</small></div>' + right + '</div>'; }

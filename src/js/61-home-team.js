@@ -16,7 +16,7 @@ function contractMini(p) {
   return '<b>' + fmtM(Cap.capHit(p, S.year)) + '</b><span class="' + (n === 1 ? 'exp' : '') + '">' + (n === 1 ? 'Final year' : n ? n + ' yrs left' : 'void years only') + '</span>';
 }
 function askOf(p) {
-  var d = Market.demand(p, marketCap(), S.year), disc = S.phase === 'resign' ? 1 : 1 - Market.faDiscount(offerCtx(p, S.user).daysIntoFA);
+  var d = Market.demand(p, marketCap(), S.year), disc = offerCtx(p, S.user).fa ? 1 - Market.faDiscount(offerCtx(p, S.user).daysIntoFA) : 1;
   return { apy: d.apy * disc, years: d.years, gtd: d.gtd * disc };
 }
 function mini(p, right) { return '<div class="mini" role="button" tabindex="0" data-act="player" data-id="' + p.id + '">' + avatar(p, 40, { shield: false }) + '<div class="nm">' + esc(p.name) + '<small>' + p.pos + ' · ' + p.age + '</small></div>' + right + '</div>'; }

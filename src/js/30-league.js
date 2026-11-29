@@ -274,10 +274,12 @@ function extend(p, offer) {
 }
 function canExtend(p) { return p.team && Cap.yearsLeft(p, S.year) <= 2 && S.phase !== 'playoffs'; }
 
-// offer context for Market.evaluate
+// offer context for Market.evaluate. The free-agency price drop (fa) applies only to unsigned free agents:
+// extensions of players under contract (any team) and re-signings in the re-sign window pay full price.
+function onOpenMarket(p) { return !p.team && !p.prospect && !p.retired; }
 function offerCtx(p, abbr) {
   return { cap: marketCap(), year: S.year, teamOvr: teamRating(abbr).ovr, isOwnTeam: p.team === abbr || p.rights === abbr,
-           rejections: p.rej || 0, fa: S.phase === 'fa' || S.phase === 'draft' || S.phase === 'preseason' || S.phase === 'season',
+           rejections: p.rej || 0, fa: onOpenMarket(p) && (S.phase === 'fa' || S.phase === 'draft' || S.phase === 'preseason' || S.phase === 'season'),
            daysIntoFA: S.phase === 'fa' ? S.faDay : S.phase === 'resign' ? 0 : FA_DAYS + 2, lateFloor: lateMarketFloor(p) };
 }
 // Late market (same terms for everyone): an unsigned player under 30 rated 78+ takes a prove-it deal at
